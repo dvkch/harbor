@@ -60,3 +60,7 @@ SUBCOMMANDS:
 The simplest way to build this is to run `swift build`.
 
 To generate packages for macOS and Linux containing the main executable and resources, you can run `./build.sh release`.
+
+### License
+
+MPL-2.0

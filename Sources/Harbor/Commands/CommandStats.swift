@@ -34,7 +34,7 @@ struct CommandStats: ParsableCommand {
 
         case .swarm:
             command = "docker stats \(dockerStreamFlag)"
-            let nodeHost = Prompt.choice("Select your node:", optionsWithTitleKeys: environment.nodes ?? [:])
+            let nodeHost = Prompt.choice("Select your node:", options: Set((environment.nodes ?? [:]).values).sorted())
             environment = environment.copy(newHost: nodeHost)
 
         case .k3s:

@@ -1,6 +1,6 @@
 //
 //  String+Harbor.swift
-//  
+//
 //
 //  Created by syan on 18/02/2023.
 //
@@ -8,7 +8,9 @@
 import Foundation
 
 extension String {
-    private static let slugSafeCharacters = CharacterSet(charactersIn: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-")
+    private static let slugSafeCharacters = CharacterSet(
+        charactersIn: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-"
+    )
 
     // https://www.hackingwithswift.com/example-code/strings/how-to-convert-a-string-to-a-safe-format-for-url-slugs-and-filenames
     var slugified: String {
@@ -24,15 +26,16 @@ extension String {
 }
 
 extension String {
-    func escapingOccurrences(of string: String) -> String {
-        replacingOccurrences(of: string, with: "\\" + string)
-    }
-    
+    private static let commandSafeCharacters = CharacterSet(
+        charactersIn: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz@%+=:,./_-"
+    )
+
+    // quotes the string so that a POSIX shell reads it back as a single, unchanged argument
     var commandEscaped: String {
-        if self.contains(where: \.isWhitespace) {
-            return "\"" + escapingOccurrences(of: "\"") + "\""
+        if isNotEmpty && rangeOfCharacter(from: String.commandSafeCharacters.inverted) == nil {
+            return self
         }
-        return self
+        return "'" + replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 }
 

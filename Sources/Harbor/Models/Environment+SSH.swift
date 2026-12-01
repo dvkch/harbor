@@ -29,14 +29,14 @@ extension Environment {
 
         switch command {
         case .command(let value):
-            commandString = "ssh -p\(port) \(user)@\(host) \"\(value)\""
+            commandString = "ssh -p\(port) \(user)@\(host) \(value.commandEscaped)"
         case .script(let value):
             try! value.write(to: tempFileURL, atomically: true, encoding: .utf8)
-            commandString = "ssh -\(port) \(user)@\(host) 'bash -s' < \"\(tempFileURL.path)\""
+            commandString = "ssh -p\(port) \(user)@\(host) 'bash -s' < \(tempFileURL.path.commandEscaped)"
         }
         
         if let redirectOutputPath {
-            commandString += " > \"\(redirectOutputPath)\""
+            commandString += " > \(redirectOutputPath.commandEscaped)"
         }
         
         var dataOut = ""

@@ -138,3 +138,17 @@ class HarborK3sReloadTests: HarborRunTests {
         return ["reload", "nas", "sane"]
     }
 }
+
+final class CommandExecTests: XCTestCase {
+    func commandLine(_ arguments: [String]) throws -> String? {
+        try CommandExec.parse(arguments).commandLine
+    }
+
+    func testCommandLine() throws {
+        XCTAssertNil(try commandLine(["vps", "hapier_app"]))
+        XCTAssertEqual(try commandLine(["vps", "hapier_app", "ls | wc -l"]), "ls | wc -l")
+        XCTAssertEqual(try commandLine(["vps", "hapier_app", "sh", "-c", "grep jemalloc /proc/1/maps"]), "sh -c 'grep jemalloc /proc/1/maps'")
+        XCTAssertEqual(try commandLine(["vps", "hapier_app", "--", "echo", "it's $HOME"]), #"echo 'it'\''s $HOME'"#)
+        XCTAssertTrue(try CommandExec.parse(["--sensitive", "vps", "traefik", "ls"]).allowSensitive)
+    }
+}

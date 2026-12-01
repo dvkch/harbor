@@ -14,6 +14,9 @@ struct CommandExec: ParsableCommand {
         abstract: "Run a command on a given docker service"
     )
     
+    @Flag(name: .customLong("sensitive"), help: "Access reverse proxies and other sensitive containers")
+    var allowSensitive: Bool = false
+    
     @Argument(help: "Environment", completion: .custom({ Environment.generateEnvironmentCompletion($0.last) }))
     var env: String?
     
@@ -22,11 +25,18 @@ struct CommandExec: ParsableCommand {
     }))
     var service: String!
     
-    @Flag(name: .customLong("sensitive"), help: "Access reverse proxies and other sensitive containers")
-    var allowSensitive: Bool = false
-    
-    @Argument(help: "Command")
+    @Argument(parsing: .captureForPassthrough, help: "Command, as separate arguments, or as a single shell snippet (e.g. 'ls | wc -l')")
     var command: [String] = []
+
+    var commandLine: String? {
+        // `--` isn't needed anymore before a command using options, but is still accepted
+        let arguments = command.first == "--" ? Array(command.dropFirst()) : command
+        switch arguments.count {
+        case 0:  return nil
+        case 1:  return arguments[0]
+        default: return arguments.map(\.commandEscaped).joined(separator: " ")
+        }
+    }
 
     mutating func run() throws {
         let environment: Environment
@@ -36,8 +46,7 @@ struct CommandExec: ParsableCommand {
             filters: allowSensitive ? [.is(.exec)] : [.is(.exec), .ìsNot(.sensitive)]
         )
         
-        let command = self.command.joined(separator: " ").nilIfEmpty ?? Prompt.input("Command:", default: "/bin/sh")
+        let command = commandLine ?? Prompt.input("Command:", default: "/bin/sh")
         _ = environment.exec(service: service, command: command)
     }
 }
-

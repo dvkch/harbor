@@ -93,7 +93,7 @@ class Subprocess {
 
 private func swift_posix_spawn(pid: UnsafeMutablePointer<pid_t>, path: String, args: [String], envs: [String: String]) {
     let cArgs = ([path] + args).map { strdup($0) } + [nil]
-    let cEnvs = envs.map { k, v in strdup("\(k)=\(v.commandEscaped)") } + [nil]
+    let cEnvs = envs.map { k, v in strdup("\(k)=\(v)") } + [nil]
 
     defer { cArgs.forEach { free($0) } }
     defer { cEnvs.forEach { free($0) } }

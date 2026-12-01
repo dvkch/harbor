@@ -123,19 +123,19 @@ class HarborK3sStatsTests: HarborRunTests {
 
 class HarborK3sExecTests: HarborRunTests {
     override var args: [String] {
-        return  ["exec", "nas", "plex", "/bin/sh -c 'echo test'"]
+        return  ["exec", "nas", "ix-plex", "/bin/sh -c 'echo test'"]
     }
 }
 
 class HarborK3sLogsTests: HarborRunTests {
     override var args: [String] {
-        return ["logs", "nas", "plex", "--no-stream"]
+        return ["logs", "nas", "ix-plex", "--no-stream"]
     }
 }
 
 class HarborK3sReloadTests: HarborRunTests {
     override var args: [String] {
-        return ["reload", "nas", "sane"]
+        return ["reload", "nas", "ix-sane"]
     }
 }
 

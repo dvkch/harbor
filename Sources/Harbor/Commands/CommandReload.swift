@@ -14,12 +14,12 @@ struct CommandReload: ParsableCommand {
         abstract: "Restart a service"
     )
     
-    @Argument(help: "Environment", completion: .custom({ Environment.generateEnvironmentCompletion($0.last) }))
+    @Argument(help: "Environment", completion: .custom({ _, _, prefix in Environment.generateEnvironmentCompletion(prefix) }))
     var env: String?
     var environment: Environment!
     
-    @Argument(help: "Service", completion: .custom({
-        Environment.generateServiceCompletion($0.last, env: $0.beforeLast, filters: [.is(.reloadable)])
+    @Argument(help: "Service", completion: .custom({ words, index, prefix in
+        Environment.generateServiceCompletion(prefix, env: words[index - 1], filters: [.is(.reloadable)])
     }))
     var service: String!
     

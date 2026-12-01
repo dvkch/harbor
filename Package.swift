@@ -10,7 +10,7 @@ let package = Package(
         .executable(name: "harbor", targets: ["Harbor"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.2.1"),
+        .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.0"),
         .package(url: "https://github.com/vapor/console-kit.git", from: "4.5.0"),
         .package(url: "https://github.com/pcbeard/linenoise-swift.git", branch: "UTF-8-support")
     ],

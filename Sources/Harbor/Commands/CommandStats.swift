@@ -15,7 +15,7 @@ struct CommandStats: ParsableCommand {
         discussion: "For a Docker Swarm environment, this will only show the stats for a single node"
     )
     
-    @Argument(help: "Environment", completion: .custom({ Environment.generateEnvironmentCompletion($0.last) }))
+    @Argument(help: "Environment", completion: .custom({ _, _, prefix in Environment.generateEnvironmentCompletion(prefix) }))
     var env: String?
     
     @Flag(help: "Print only first output instead of streaming")

@@ -12,11 +12,20 @@ import LineNoise
 #warning("Use ncurses?")
 struct Prompt {
 
+    // a prompt needs someone to answer it, fail right away instead of waiting forever
+    private static func ensureInteractive(_ title: String) {
+        guard isatty(FileHandle.standardInput.fileDescriptor) != 0 else {
+            print("Cannot ask \"\(title)\" without an interactive terminal, pass the value as an argument instead")
+            exit(1)
+        }
+    }
+
     static func choice<T: CustomStringConvertible>(_ title: String, options: [T]) -> T {
         if options.count == 1 {
             return options[0]
         }
         
+        ensureInteractive(title)
         return Terminal().showOptions(title: title, options: options, display: { $0.description })
     }
 
@@ -25,6 +34,7 @@ struct Prompt {
             return services[0]
         }
         
+        ensureInteractive(title)
         return Terminal().showOptions(title: title, options: services, display: { $0.serviceDisplayName })
     }
 
@@ -42,6 +52,7 @@ struct Prompt {
     }
     
     static func input(_ title: String, default: String? = nil) -> String {
+        ensureInteractive(title)
         let history = Config.shared.readInputHistory()
 
         let ln = LineNoise()
@@ -75,6 +86,7 @@ struct Prompt {
     }
     
     static func confirm(_ title: String) -> Bool {
+        ensureInteractive(title)
         return Terminal().confirm("\(title)")
     }
 }

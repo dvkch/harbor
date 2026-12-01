@@ -72,6 +72,8 @@ extension Environment {
         task.arguments = ["bash", "-c", commandString]
         task.standardOutput = pipeOut
         task.standardError = pipeErr
+        
+        fflush(stdout)
         try! task.run()
         task.waitUntilExit()
         if task.terminationStatus != 0 {

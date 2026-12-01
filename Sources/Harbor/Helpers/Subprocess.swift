@@ -71,6 +71,9 @@ class Subprocess {
             fatalError("Already running")
         }
 
+        // our buffered prints must be written before the subprocess writes its own output
+        fflush(stdout)
+
         var pid: pid_t = 0
         if autokillAfterDeath {
             swift_posix_spawn(pid: &pid, path: "/bin/bash", args: [generatedScriptURL.path], envs: fullEnvs)

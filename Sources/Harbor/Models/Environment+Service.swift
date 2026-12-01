@@ -140,7 +140,7 @@ extension Environment {
             // https://www.reddit.com/r/docker/comments/a5kbte/comment/ebp9kab/?utm_source=share&utm_medium=web2x&context=3
             let script = [
                 "#!/bin/bash",
-                "TASK_ID=$(docker service ps --filter 'desired-state=running' \(s.serviceName) -q)",
+                "TASK_ID=$(docker service ps --filter 'desired-state=running' --format '{{.ID}} {{.CurrentState}}' \(s.serviceName) | grep ' Running' | head -n 1 | cut -d ' ' -f 1)",
                 "NODE_ID=$(docker inspect --format '{{ .NodeID }}' $TASK_ID)",
                 "CONTAINER_ID=$(docker inspect --format '{{ .Status.ContainerStatus.ContainerID }}' $TASK_ID)",
                 "NODE_HOST=$(docker node inspect --format '{{ .Description.Hostname }}' $NODE_ID)",
@@ -149,6 +149,10 @@ extension Environment {
             ].joined(separator: "\n")
 
             let info = sshList(.script(script))
+            guard info.count == 2 else {
+                print("Couldn't find a running task for service \(s.serviceDisplayName), check `docker service ps \(s.serviceName)`")
+                exit(-1)
+            }
             let nodeName = info[0]
             let containerID = info[1]
             

@@ -50,8 +50,14 @@ class Subprocess {
         var script: String {
             [
                 "#!/bin/bash",
-                "wait_for_parent() { while sleep 1; do kill -0 $PPID > /dev/null 2>&1 || (pkill -P $$ && exit 1); done }",
-                "wait_for_parent & (\(fullCommand))"
+                "wait_for_parent() { while sleep 1; do kill -0 $PPID 2> /dev/null || { pkill -P $$; exit 1; }; done }",
+                // the watcher must not hold our stdin/stdout/stderr, or a pipe reading our output never ends
+                "wait_for_parent < /dev/null > /dev/null 2>&1 &",
+                "watcher=$!",
+                "(\(fullCommand))",
+                "status=$?",
+                "kill $watcher 2> /dev/null",
+                "exit $status"
             ].joined(separator: "\n")
         }
 

@@ -50,7 +50,7 @@ struct Harbor: AsyncParsableCommand {
         
         return .init(
             abstract: "Harbor",
-            version: "1.5",
+            version: "1.8",
             subcommands: commands,
             defaultSubcommand: nil
         )

@@ -25,15 +25,19 @@ extension Environment {
     
     func sshInteractive(_ command: String) async {
         // our buffered prints must be written before ssh writes its own output
-        fflush(stdout)
+        fflush(nil)
         do {
-            _ = try await Subprocess.run(
+            let result = try await Subprocess.run(
                 .name("ssh"),
                 arguments: ["-tt", "-x", "-p\(port)", "\(user)@\(host)", command],
                 input: .currentStandardInput,
                 output: .currentStandardOutput,
                 error: .currentStandardError
             )
+            // the command already said why it failed, only pass its exit code along, like ssh does
+            if case .exited(let code) = result.terminationStatus, code != 0 {
+                exit(code)
+            }
         }
         catch {
             print("Error while executing \(command) on \(host): \(error)")
@@ -89,7 +93,7 @@ extension Environment {
         }
 
         // our buffered prints must be written before ssh writes its own output
-        fflush(stdout)
+        fflush(nil)
         do {
             let result = try await Subprocess.run(
                 .name("ssh"),

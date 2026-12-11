@@ -67,7 +67,7 @@ fileprivate extension CommandDockerInit {
                 return
             }
             
-            var content = try String(contentsOf: file.sourceURL)
+            var content = try String(contentsOf: file.sourceURL, encoding: .utf8)
             params.forEach { content = content.replacingOccurrences(of: "|\($0.name)|", with: $1) }
             try content.write(to: destinationURL, atomically: true, encoding: .utf8)
         }

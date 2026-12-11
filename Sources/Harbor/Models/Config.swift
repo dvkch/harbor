@@ -30,7 +30,7 @@ struct Config: Codable {
     
     // MARK: History
     func readInputHistory() -> [String] {
-        let content = (try? String(contentsOf: type(of: self).inputHistoryPath)) ?? ""
+        let content = (try? String(contentsOf: type(of: self).inputHistoryPath, encoding: .utf8)) ?? ""
         return content.components(separatedBy: .newlines)
     }
     

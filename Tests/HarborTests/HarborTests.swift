@@ -3,9 +3,8 @@ import XCTest
 
 final class HarborTests: XCTestCase {
     func obtainFixtureFiles(path: String) -> [URL] {
-        let url = Bundle(for: HarborTests.self)
-            .resourceURL!
-            .appendingPathComponent("Harbor_HarborTests.bundle/Contents/Resources/Fixtures", isDirectory: true)
+        let url = Bundle.module.resourceURL!
+            .appendingPathComponent("Fixtures", isDirectory: true)
             .appendingPathComponent(path, isDirectory: true)
             .absoluteURL
         XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))

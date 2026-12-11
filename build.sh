@@ -30,9 +30,10 @@ if [ "x$1" = "xrelease" ]; then
     echo "Building for Linux ARM64..."
     docker container rm -f harbor-linux > /dev/null
     docker run -it --name harbor-linux --platform linux/arm64/v8 -v $(pwd):/harbor swift:latest /bin/bash -c "cd harbor && $BUILD_CMD"
+    BIN_PATH="$(docker run --rm --platform linux/arm64/v8 -v $(pwd):/harbor -w /harbor swift:latest $BUILD_CMD --show-bin-path)"
     mkdir -p "build/linux-arm64"
-    rsync -ar ".build/aarch64-unknown-linux-gnu/release/harbor"                  "build/linux-arm64"
-    rsync -ar ".build/aarch64-unknown-linux-gnu/release/Harbor_Harbor.resources" "build/linux-arm64"
+    rsync -ar "${BIN_PATH#/harbor/}/harbor"               "build/linux-arm64"
+    rsync -ar "${BIN_PATH#/harbor/}/Harbor_Harbor.bundle" "build/linux-arm64"
     tar -C build/linux-arm64 -czf build/linux-arm64.tar.gz .
 
     echo ""
@@ -40,9 +41,10 @@ if [ "x$1" = "xrelease" ]; then
     echo "Building for Linux x64..."
     docker container rm -f harbor-linux > /dev/null
     docker run -it --name harbor-linux --platform linux/amd64    -v $(pwd):/harbor swift:latest /bin/bash -c "cd harbor && $BUILD_CMD"
+    BIN_PATH="$(docker run --rm --platform linux/amd64 -v $(pwd):/harbor -w /harbor swift:latest $BUILD_CMD --show-bin-path)"
     mkdir -p "build/linux-amd64"
-    rsync -ar ".build/x86_64-unknown-linux-gnu/release/harbor"                   "build/linux-amd64"
-    rsync -ar ".build/x86_64-unknown-linux-gnu/release/Harbor_Harbor.resources"  "build/linux-amd64"
+    rsync -ar "${BIN_PATH#/harbor/}/harbor"               "build/linux-amd64"
+    rsync -ar "${BIN_PATH#/harbor/}/Harbor_Harbor.bundle" "build/linux-amd64"
     tar -C build/linux-amd64 -czf build/linux-amd64.tar.gz .
 
 else

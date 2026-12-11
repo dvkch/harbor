@@ -6,13 +6,12 @@
 //
 
 import Foundation
-
-#if os(Linux)
-import Glibc
+import Subprocess
+#if canImport(System)
+import System
 #else
-import Darwin
+import SystemPackage
 #endif
-
 
 #warning("Use https://github.com/orlandos-nl/Citadel ?")
 extension Environment {
@@ -21,81 +20,43 @@ extension Environment {
         case script(String)
     }
     
-    @discardableResult
-    func sshRun(_ command: SSHCommand, output: Bool = true, cleanupDuplicateOutput: Bool = false, redirectOutputPath: String? = nil) async -> [String] {
-        var commandString: String
-        let tempFileURL = FileManager.default.temporaryDirectory.appendingPathComponent("harbor-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: tempFileURL) }
-
-        switch command {
-        case .command(let value):
-            commandString = "ssh -p\(port) \(user)@\(host) \(value.commandEscaped)"
-        case .script(let value):
-            try! value.write(to: tempFileURL, atomically: true, encoding: .utf8)
-            commandString = "ssh -p\(port) \(user)@\(host) 'bash -s' < \(tempFileURL.path.commandEscaped)"
-        }
-        
-        if let redirectOutputPath {
-            commandString += " > \(redirectOutputPath.commandEscaped)"
-        }
-        
-        let dataOut = PipeOutput()
-        let dataErr = PipeOutput()
-
-        let pipeOut = Pipe()
-        defer { pipeOut.fileHandleForReading.closeFile() }
-        
-        let pipeErr = Pipe()
-        defer { pipeErr.fileHandleForReading.closeFile() }
-
-        pipeOut.fileHandleForReading.readabilityHandler = { handle in
-            if let line = String(data: handle.availableData, encoding: .utf8) {
-                if output {
-                    // TODO: handle dedup
-                    print(line, terminator: "")
-                }
-                dataOut.append(line)
-            }
-        }
-        pipeErr.fileHandleForReading.readabilityHandler = { handle in
-            if let line = String(data: handle.availableData, encoding: .utf8) {
-                if output {
-                    // TODO: handle dedup
-                    print(line, terminator: "")
-                }
-                dataErr.append(line)
-            }
-        }
-
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-        task.arguments = ["bash", "-c", commandString]
-        task.standardOutput = pipeOut
-        task.standardError = pipeErr
-        
-        fflush(stdout)
-        try! task.run()
-        task.waitUntilExit()
-        if task.terminationStatus != 0 {
-            print("Error while executing \(commandString) on \(host), returned \(task.terminationStatus)")
-            exit(task.terminationStatus)
-        }
-
-        return dataOut.string.split(separator: "\n").map { String($0) }
+    func sshRun(_ command: SSHCommand) async {
+        await ssh(command, output: .currentStandardOutput, error: .currentStandardError)
     }
     
     func sshInteractive(_ command: String) async {
-        let task = Subprocess(
-            path: "/usr/bin/env",
-            args: ["ssh", "-tt", "-x", "-p\(port)", "\(user)@\(host)", command],
-            autokillAfterDeath: true
-        )
-        task.launch()
-        task.waitUntilExit()
+        // our buffered prints must be written before ssh writes its own output
+        fflush(stdout)
+        do {
+            _ = try await Subprocess.run(
+                .name("ssh"),
+                arguments: ["-tt", "-x", "-p\(port)", "\(user)@\(host)", command],
+                input: .currentStandardInput,
+                output: .currentStandardOutput,
+                error: .currentStandardError
+            )
+        }
+        catch {
+            print("Error while executing \(command) on \(host): \(error)")
+            exit(1)
+        }
     }
     
     func sshList(_ command: SSHCommand, redirectOutputPath: String? = nil) async -> [String] {
-        return await sshRun(command, output: false, redirectOutputPath: redirectOutputPath)
+        if let redirectOutputPath {
+            guard let file = try? FileDescriptor.open(
+                FilePath(redirectOutputPath), .writeOnly,
+                options: [.create, .truncate], permissions: [.ownerReadWrite, .groupRead, .otherRead]
+            ) else {
+                print("Couldn't open \(redirectOutputPath) for writing")
+                exit(1)
+            }
+            await ssh(command, output: .fileDescriptor(file, closeAfterSpawningProcess: true), error: .discarded)
+            return []
+        }
+
+        return await ssh(command, output: .string(limit: .max), error: .discarded)
+            .split(separator: "\n")
             .map { $0.trimmingCharacters(in: .whitespaces) }
     }
     
@@ -111,5 +72,45 @@ extension Environment {
     
     func sshValue(_ command: SSHCommand, redirectOutputPath: String? = nil) async -> String? {
         return await sshList(command, redirectOutputPath: redirectOutputPath).first
+    }
+
+    @discardableResult
+    private func ssh<Output: OutputProtocol, ErrorOutput: ErrorOutputProtocol>(
+        _ command: SSHCommand, output: Output, error errorOutput: ErrorOutput
+    ) async -> Output.OutputType {
+        let remoteCommand: String
+        let stdin: String
+        switch command {
+        case .command(let value):
+            remoteCommand = value
+            stdin = ""
+        case .script(let value):
+            remoteCommand = "bash -s"
+            stdin = value
+        }
+
+        // our buffered prints must be written before ssh writes its own output
+        fflush(stdout)
+        do {
+            let result = try await Subprocess.run(
+                .name("ssh"),
+                arguments: ["-p\(port)", "\(user)@\(host)", remoteCommand],
+                input: .string(stdin),
+                output: output,
+                error: errorOutput
+            )
+            guard result.terminationStatus.isSuccess else {
+                print("Error while executing \(remoteCommand) on \(host), returned \(result.terminationStatus)")
+                if case .exited(let code) = result.terminationStatus {
+                    exit(code)
+                }
+                exit(1)
+            }
+            return result.standardOutput
+        }
+        catch {
+            print("Error while executing \(remoteCommand) on \(host): \(error)")
+            exit(1)
+        }
     }
 }

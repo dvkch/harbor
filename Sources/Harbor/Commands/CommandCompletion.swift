@@ -27,31 +27,8 @@ struct CommandCompletion: AsyncParsableCommand {
         return "https://apple.github.io/swift-argument-parser/documentation/argumentparser/installingcompletionscripts/"
     }
     
-    private func completionContent() -> String {
-        let dataOut = PipeOutput()
-
-        let pipeOut = Pipe()
-        defer { pipeOut.fileHandleForReading.closeFile() }
-
-        pipeOut.fileHandleForReading.readabilityHandler = { handle in
-            if let line = String(data: handle.availableData, encoding: .utf8) {
-                dataOut.append(line)
-            }
-        }
-
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: ProcessInfo.processInfo.arguments.first!)
-        p.arguments = ["--generate-completion-script", shell.rawValue]
-        p.standardOutput = pipeOut
-
-        try! p.run()
-        p.waitUntilExit()
-        return dataOut.string
-    }
-
     mutating func run() async throws {
-        // TODO: better content
-        let content = completionContent()
+        let content = Harbor.completionScript(for: CompletionShell(rawValue: shell.rawValue)!)
         
         switch shell {
         case .zsh:

@@ -12,7 +12,8 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.0"),
         .package(url: "https://github.com/vapor/console-kit.git", from: "4.5.0"),
-        .package(url: "https://github.com/pcbeard/linenoise-swift.git", branch: "UTF-8-support")
+        .package(url: "https://github.com/pcbeard/linenoise-swift.git", branch: "UTF-8-support"),
+        .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.2"),
     ],
     targets: [
         .executableTarget(
@@ -21,6 +22,7 @@ let package = Package(
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "ConsoleKit", package: "console-kit"),
                 .product(name: "LineNoise", package: "linenoise-swift"),
+                .product(name: "Subprocess", package: "swift-subprocess"),
             ],
             resources: [
                 .copy("Resources")

@@ -11,9 +11,10 @@ if [ "x$1" = "xrelease" ]; then
     echo "----------------------------------------"
     echo "Building for macOS..."
     swift build --arch arm64 --arch x86_64 -c release
+    BIN_PATH="$(swift build --arch arm64 --arch x86_64 -c release --show-bin-path)"
     mkdir -p "build/macOS"
-    rsync -ar ".build/apple/Products/Release/harbor"               "build/macOS"
-    rsync -ar ".build/apple/Products/Release/Harbor_Harbor.bundle" "build/macOS"
+    rsync -ar "$BIN_PATH/harbor"               "build/macOS"
+    rsync -ar "$BIN_PATH/Harbor_Harbor.bundle" "build/macOS"
     tar -C build/macOS -czf build/macOS.tar.gz .
 
     # build for linux
@@ -46,9 +47,10 @@ if [ "x$1" = "xrelease" ]; then
 
 else
     swift build --arch arm64 --arch x86_64 -c debug
+    BIN_PATH="$(swift build --arch arm64 --arch x86_64 -c debug --show-bin-path)"
     mkdir -p "build/macOS"
-    rsync -ar ".build/apple/Products/Debug/harbor"               "build/macOS"
-    rsync -ar ".build/apple/Products/Debug/Harbor_Harbor.bundle" "build/macOS"
+    rsync -ar "$BIN_PATH/harbor"               "build/macOS"
+    rsync -ar "$BIN_PATH/Harbor_Harbor.bundle" "build/macOS"
 fi
 
 echo "All good!"

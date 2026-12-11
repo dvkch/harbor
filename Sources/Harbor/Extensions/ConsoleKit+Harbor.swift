@@ -127,6 +127,6 @@ extension Terminal {
 
 private extension String {
     func countTerminalLines(width: Int) -> Int {
-        return count / width + 1
+        return count / max(width, 1) + 1
     }
 }

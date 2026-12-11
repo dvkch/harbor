@@ -165,7 +165,7 @@ struct DockerContainer: Decodable {
     let config: Config
     
     struct NetworkSettings: Decodable {
-        let bridge: String
+        let bridge: String?
 
         struct Port: Decodable {
             let hostIP: String

@@ -47,6 +47,7 @@ struct CommandExec: AsyncParsableCommand {
         )
         
         let command = commandLine ?? Prompt.input("Command:", default: "/bin/sh")
-        _ = await environment.exec(service: service, command: command)
+        // run it through the container's shell, so snippets like 'ls | wc -l' run inside the container
+        _ = await environment.exec(service: service, command: "sh -c \(command.commandEscaped)")
     }
 }

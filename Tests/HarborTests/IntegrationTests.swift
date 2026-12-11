@@ -39,7 +39,7 @@ struct IntegrationTests {
             // asks for a node: answer the prompt through a terminal, once it's displayed
             output = try await Docker.compose([
                 "exec", "-T", "runner", "sh", "-c",
-                "(sleep 2; printf '\\r') | script --quiet --return --command '/build/debug/harbor stats swarm --no-stream' /dev/null"
+                "(sleep 2; printf '\\r') | script --quiet --return --command 'stty cols 120 rows 40; /build/debug/harbor stats swarm --no-stream' /dev/null"
             ])
         case .k3s:
             output = try await Docker.harbor("stats", "k3s")

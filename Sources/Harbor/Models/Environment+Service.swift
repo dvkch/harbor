@@ -30,9 +30,16 @@ extension Environment {
         let selectedEnv = selectEnvironment(env: envName)
         
         // select service
-        let services: [any Serviceable] = await selectedEnv.services(filters: filters)
+        let services: [any Serviceable] = await selectedEnv.services(filters: filters, matching: serviceName)
+        guard services.isNotEmpty else {
+            print("No matching service found on \(selectedEnv.name)")
+            exit(1)
+        }
+
         let selectedService: any Serviceable
-        if let serviceName, let service = services.unique(where: { $0.serviceDisplayName.hasPrefix(serviceName) }) {
+        if let serviceName, let service = services.first(where: { $0.serviceDisplayName == serviceName })
+            ?? services.unique(where: { $0.serviceDisplayName.hasPrefix(serviceName) })
+        {
             selectedService = service
         }
         else {
@@ -42,7 +49,7 @@ extension Environment {
         return (selectedEnv, selectedService)
     }
 
-    func services(filters: [Filter]) async -> [any Serviceable] {
+    func services(filters: [Filter], matching prefix: String? = nil) async -> [any Serviceable] {
         let command: String
         var services: [any Serviceable]
 
@@ -58,13 +65,26 @@ extension Environment {
             services = await sshCodable(.command(command), type: KubernetesList<KubernetesDeployment>.self)
                 .items.filter({ $0.serviceNamespace != "kube-system" && $0.status.readyReplicas != nil })
         case .heroku:
-            let apps = await sshCodable(.command("heroku apps --json"), type: [HerokuApp].self)
-            var dynos: [HerokuDyno] = []
-            for app in apps {
-                dynos += await sshCodable(.command("heroku ps -a \(app.name) --json"), type: [HerokuDyno].self)
+            // each `heroku` call takes a couple seconds: run them concurrently, and only load dynos
+            // when they can be selected (they're only reloadable) and their app can match the prefix
+            async let addons = sshCodable(.command("heroku addons --json"), type: [HerokuAddon].self)
+            let apps = await sshCodable(.command("heroku apps --all --json"), type: [HerokuApp].self)
+
+            let dynosSelectable = filters.allSatisfy { filter in
+                guard case .is(let capability) = filter else { return true }
+                return capability == .reloadable
             }
-            let addons = await sshCodable(.command("heroku addons --json"), type: [HerokuAddon].self)
-            services = HerokuService.services(apps: apps, dynos: dynos, addons: addons)
+            let dynosApps = !dynosSelectable ? [] : apps.filter { app in
+                guard let prefix, prefix.isNotEmpty else { return true }
+                return app.name.hasPrefix(prefix) || prefix.hasPrefix(app.name)
+            }
+            let dynos = await withTaskGroup(of: [HerokuDyno].self) { group in
+                for app in dynosApps {
+                    group.addTask { await sshCodable(.command("heroku ps -a \(app.name) --json"), type: [HerokuDyno].self) }
+                }
+                return await group.reduce(into: []) { $0 += $1 }
+            }
+            services = await HerokuService.services(apps: apps, dynos: dynos, addons: addons)
         }
         
         filters.forEach { filter in
@@ -93,12 +113,12 @@ extension Environment {
             await sshRun(.command(cmd))
         case .heroku:
             let followFlag = follow ? "--tail" : ""
-            var args = "\(followFlag) --num=\(tail) --force-colors"
+            var args = "\(followFlag) --num=\(tail)"
 
             if s.serviceName.isNotEmpty {
                 args += " -d \(s.serviceName)"
             }
-            await sshRun(.command("heroku logs -a \(s.serviceNamespace) \(args)"))
+            await sshRun(.command("FORCE_COLORS=true heroku logs -a \(s.serviceNamespace) \(args)"))
         }
     }
   
@@ -175,7 +195,7 @@ extension Environment {
 
         case .heroku:
             sshEnv = self
-            sshCmd = "heroku run -a \(s.serviceNamespace) \(command)"
+            sshCmd = "heroku run -a \(s.serviceNamespace) -x -- \(command)"
         }
 
         if interactive {

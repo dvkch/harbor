@@ -35,6 +35,10 @@ struct Environment: Codable {
         case heroku = "heroku"
     }
     
+    var isLocalhost: Bool {
+        return ["localhost", "127.0.0.1", "::1", ""].contains(host)
+    }
+    
     func copy(newHost: String) -> Environment {
         var copy = self.copy
         copy.host = newHost

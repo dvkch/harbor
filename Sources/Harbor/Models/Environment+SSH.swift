@@ -27,9 +27,10 @@ extension Environment {
         // our buffered prints must be written before ssh writes its own output
         fflush(nil)
         do {
+            let (executable, arguments) = commandLine(command, interactive: true)
             let result = try await Subprocess.run(
-                .name("ssh"),
-                arguments: ["-tt", "-x", "-p\(port)", "\(user)@\(host)", command],
+                executable,
+                arguments: arguments,
                 input: .currentStandardInput,
                 output: .currentStandardOutput,
                 error: .currentStandardError
@@ -54,11 +55,11 @@ extension Environment {
                 print("Couldn't open \(redirectOutputPath) for writing")
                 exit(1)
             }
-            await ssh(command, output: .fileDescriptor(file, closeAfterSpawningProcess: true), error: .discarded)
+            await ssh(command, output: .fileDescriptor(file, closeAfterSpawningProcess: true), error: .string(limit: .max))
             return []
         }
 
-        return await ssh(command, output: .string(limit: .max), error: .discarded)
+        return await ssh(command, output: .string(limit: .max), error: .string(limit: .max))
             .split(separator: "\n")
             .map { $0.trimmingCharacters(in: .whitespaces) }
     }
@@ -75,6 +76,15 @@ extension Environment {
     
     func sshValue(_ command: SSHCommand, redirectOutputPath: String? = nil) async -> String? {
         return await sshList(command, redirectOutputPath: redirectOutputPath).first
+    }
+
+    // runs `command` on the environment through ssh, or directly when the environment is this machine
+    private func commandLine(_ command: String, interactive: Bool = false) -> (Executable, Arguments) {
+        if isLocalhost {
+            return (.name("sh"), ["-c", command])
+        }
+        let flags = interactive ? ["-tt", "-x"] : []
+        return (.name("ssh"), Arguments(flags + ["-p\(port)", "\(user)@\(host)", command]))
     }
 
     @discardableResult
@@ -95,15 +105,20 @@ extension Environment {
         // our buffered prints must be written before ssh writes its own output
         fflush(nil)
         do {
+            let (executable, arguments) = commandLine(remoteCommand)
             let result = try await Subprocess.run(
-                .name("ssh"),
-                arguments: ["-p\(port)", "\(user)@\(host)", remoteCommand],
+                executable,
+                arguments: arguments,
                 input: .string(stdin),
                 output: output,
                 error: errorOutput
             )
             guard result.terminationStatus.isSuccess else {
                 print("Error while executing \(remoteCommand) on \(host), returned \(result.terminationStatus)")
+                // only collected when the caller hides it, otherwise it was already printed
+                if let errors = result.standardError as? String, errors.isNotEmpty {
+                    print(errors, terminator: "")
+                }
                 if case .exited(let code) = result.terminationStatus {
                     exit(code)
                 }

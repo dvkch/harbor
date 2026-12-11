@@ -1,0 +1,26 @@
+{
+  "environments": [
+    {
+      "name": "Compose",
+      "alias": "compose",
+      "host": "compose",
+      "provider": "compose"
+    },
+    {
+      "name": "Swarm",
+      "alias": "swarm",
+      "host": "swarm-manager",
+      "provider": "swarm",
+      "nodes": {
+        "swarm-manager": "swarm-manager",
+        "swarm-worker": "swarm-worker"
+      }
+    },
+    {
+      "name": "K3s",
+      "alias": "k3s",
+      "host": "k3s",
+      "provider": "k3s"
+    }
+  ]
+}

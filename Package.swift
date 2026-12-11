@@ -30,7 +30,10 @@ let package = Package(
         ),
         .testTarget(
             name: "HarborTests",
-            dependencies: ["Harbor"],
+            dependencies: [
+                "Harbor",
+                .product(name: "Subprocess", package: "swift-subprocess"),
+            ],
             resources: [
                 .copy("Fixtures")
             ]

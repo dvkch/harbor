@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-app
+  namespace: demo
+  labels:
+    app: demo-app
+spec:
+  selector:
+    matchLabels:
+      app: demo-app
+  template:
+    metadata:
+      labels:
+        app: demo-app
+    spec:
+      containers:
+        - name: app
+          image: alpine:3.22
+          command: ["sh", "-c", "echo harbor-test-app started; trap 'exit 0' TERM; while sleep 1; do :; done"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-db
+  namespace: demo
+  labels:
+    app: demo-db
+spec:
+  selector:
+    matchLabels:
+      app: demo-db
+  template:
+    metadata:
+      labels:
+        app: demo-db
+    spec:
+      containers:
+        - name: db
+          image: postgres:18-alpine
+          env:
+            - name: POSTGRES_USER
+              value: harbor
+            - name: POSTGRES_PASSWORD
+              value: harbor
+            - name: POSTGRES_DB
+              value: harbor
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-restart
+  namespace: demo
+  labels:
+    app: demo-restart
+spec:
+  selector:
+    matchLabels:
+      app: demo-restart
+  template:
+    metadata:
+      labels:
+        app: demo-restart
+    spec:
+      containers:
+        - name: restart
+          image: alpine:3.22
+          command: ["sh", "-c", "trap 'exit 0' TERM; while sleep 1; do :; done"]

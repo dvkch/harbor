@@ -1,0 +1,41 @@
+# Throwaway hosts for the integration tests, nothing is published outside of Docker
+name: harbor-integration
+
+services:
+  compose:
+    build: docker-host
+    hostname: compose
+    privileged: true
+    volumes:
+      - ./fixtures:/fixtures:ro
+
+  swarm-manager:
+    build: docker-host
+    hostname: swarm-manager
+    privileged: true
+    volumes:
+      - ./fixtures:/fixtures:ro
+
+  swarm-worker:
+    build: docker-host
+    hostname: swarm-worker
+    privileged: true
+
+  k3s:
+    build: k3s-host
+    hostname: k3s
+    privileged: true
+    tmpfs:
+      - /run
+      - /var/run
+    volumes:
+      - ./fixtures/k3s.yml:/var/lib/rancher/k3s/server/manifests/demo.yml:ro
+
+  # builds and runs the linux harbor, its build is kept in .build/integration between runs
+  runner:
+    build: runner
+    command: sleep infinity
+    working_dir: /harbor
+    volumes:
+      - ../..:/harbor
+      - ../../.build/integration:/build

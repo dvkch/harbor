@@ -13,7 +13,6 @@ import System
 import SystemPackage
 #endif
 
-#warning("Use https://github.com/orlandos-nl/Citadel ?")
 extension Environment {
     enum SSHCommand {
         case command(String)

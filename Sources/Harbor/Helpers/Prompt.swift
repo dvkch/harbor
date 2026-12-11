@@ -9,7 +9,6 @@ import Foundation
 import ConsoleKit
 import LineNoise
 
-#warning("Use ncurses?")
 struct Prompt {
 
     // a prompt needs someone to answer it, fail right away instead of waiting forever
@@ -74,15 +73,17 @@ struct Prompt {
         
         let input: String
         do {
-            input = try ln.getLine(prompt: title + " ")
+            let prompt = `default`.map { "\(title) [\($0)]" } ?? title
+            input = try ln.getLine(prompt: prompt + " ")
         }
         catch {
             exit(0)
         }
         print("")
 
-        Config.shared.writeInputHistory(history + [input], maxItems: 200)
-        return input
+        let value = input.isEmpty ? (`default` ?? "") : input
+        Config.shared.writeInputHistory(history + [value], maxItems: 200)
+        return value
     }
     
     static func confirm(_ title: String) -> Bool {

@@ -276,7 +276,6 @@ extension KubernetesDeployment: Serviceable {
     }
     
     var serviceCapabilities: [ServiceCapability] {
-        // TODO: could be improved
         return serviceName.serviceCapabilities
     }
 }

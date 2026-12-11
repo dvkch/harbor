@@ -74,7 +74,7 @@ struct CommandDbBackup: AsyncParsableCommand {
             let command = "pg_dump -Fc --no-acl --no-owner -h localhost -U \(user) \(options ?? "") \(dbName)"
             await environment.exec(service: service, command: command, interactive: false, redirectOutputPath: outputURL.path)
             
-        case "myssql":
+        case "mysql":
             guard let user = config.inspectableEnv(for: "MYSQL_USER") else {
                 print("Couldn't find MYSQL_USER")
                 return

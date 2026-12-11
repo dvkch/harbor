@@ -8,7 +8,6 @@
 import Foundation
 import ConsoleKit
 
-#warning("Use ncurses?")
 extension Terminal {
     
     func obtainMode(fd: Int32) -> termios? {
@@ -60,10 +59,6 @@ extension Terminal {
             }
             return bytes
         }
-    }
-    
-    func numberOfLines(for string: String) -> Int {
-        return string.count / size.width + 1
     }
     
     func showOptions<T>(title: String, options: [T], display: (T) -> String) -> T {

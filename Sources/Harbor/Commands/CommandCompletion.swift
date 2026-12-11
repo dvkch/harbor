@@ -9,7 +9,7 @@ import Foundation
 import ArgumentParser
 
 struct CommandCompletion: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "completion",
         abstract: "Update harbor completion scripts"
     )
@@ -28,17 +28,16 @@ struct CommandCompletion: ParsableCommand {
     }
     
     private func completionContent() -> String {
-        var dataOut = ""
+        let dataOut = PipeOutput()
 
         let pipeOut = Pipe()
         defer { pipeOut.fileHandleForReading.closeFile() }
 
         pipeOut.fileHandleForReading.readabilityHandler = { handle in
             if let line = String(data: handle.availableData, encoding: .utf8) {
-                dataOut += line
+                dataOut.append(line)
             }
         }
-
 
         let p = Process()
         p.executableURL = URL(fileURLWithPath: ProcessInfo.processInfo.arguments.first!)
@@ -47,7 +46,7 @@ struct CommandCompletion: ParsableCommand {
 
         try! p.run()
         p.waitUntilExit()
-        return dataOut
+        return dataOut.string
     }
 
     mutating func run() throws {

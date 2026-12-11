@@ -9,7 +9,7 @@ import Foundation
 import ArgumentParser
 
 struct CommandDockerInit: ParsableCommand, RuntimeAvailability {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "docker-init",
         abstract: "Create default files for Docker deployment"
     )

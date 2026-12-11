@@ -9,7 +9,7 @@ import Foundation
 import ArgumentParser
 
 struct CommandDbBackup: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "db-backup",
         abstract: "Download a backup of the DB"
     )

@@ -9,7 +9,7 @@ import Foundation
 import ArgumentParser
 
 struct CommandReload: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "reload",
         abstract: "Restart a service"
     )

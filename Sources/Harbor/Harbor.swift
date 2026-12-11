@@ -16,7 +16,10 @@ enum Crash {
     #endif
 }
 
-var crashCleanup: [() -> ()] = []
+// the terminal settings at launch, restored if harbor crashes while a prompt has the terminal in raw mode. Written once
+// in main() before the handlers are installed, then only read by them: a signal handler couldn't use a lock anyway
+nonisolated(unsafe) private var launchTerminalMode: termios?
+
 func exceptionHandler(_ error: Crash) {
     switch error {
     case .signal(let signal):
@@ -27,14 +30,14 @@ func exceptionHandler(_ error: Crash) {
         print(e)
     #endif
     }
-    crashCleanup.forEach { block in
-        block()
+    if let launchTerminalMode {
+        Terminal().setMode(launchTerminalMode, fd: FileHandle.standardInput.fileDescriptor)
     }
 }
 
 @main
 struct Harbor: ParsableCommand {
-    static var configuration: CommandConfiguration = {
+    static let configuration: CommandConfiguration = {
         let commands: [ParsableCommand.Type] = [
             CommandStats.self,
             CommandExec.self,
@@ -63,17 +66,11 @@ struct Harbor: ParsableCommand {
     }
 
     public static func main() {
-        let currentTermSettings = Terminal().obtainMode(fd: FileHandle.standardInput.fileDescriptor)
-        crashCleanup.append {
-            if let currentTermSettings {
-                Terminal().setMode(currentTermSettings, fd: FileHandle.standardInput.fileDescriptor)
-            }
-        }
-        
+        launchTerminalMode = Terminal().obtainMode(fd: FileHandle.standardInput.fileDescriptor)
+
         #if os(macOS)
         NSSetUncaughtExceptionHandler({ e in exceptionHandler(.exception(e)) });
         #endif
-        signal(SIGABRT, { e in exceptionHandler(.signal(e)) })
         signal(SIGABRT, { e in exceptionHandler(.signal(e)) })
         signal(SIGILL,  { e in exceptionHandler(.signal(e)) })
         signal(SIGSEGV, { e in exceptionHandler(.signal(e)) })

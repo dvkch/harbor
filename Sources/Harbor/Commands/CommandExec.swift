@@ -9,7 +9,7 @@ import Foundation
 import ArgumentParser
 
 struct CommandExec: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "exec",
         abstract: "Run a command on a given docker service"
     )

@@ -9,7 +9,7 @@ import Foundation
 import ArgumentParser
 
 struct CommandStats: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "stats",
         abstract: "Obtain container stats for an environment",
         discussion: "For a Docker Swarm environment, this will only show the stats for a single node"

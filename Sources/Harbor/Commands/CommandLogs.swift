@@ -9,7 +9,7 @@ import Foundation
 import ArgumentParser
 
 struct CommandLogs: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "logs",
         abstract: "Show log stream for a docker service"
     )

@@ -39,8 +39,8 @@ extension Environment {
             commandString += " > \(redirectOutputPath.commandEscaped)"
         }
         
-        var dataOut = ""
-        var dataErr = ""
+        let dataOut = PipeOutput()
+        let dataErr = PipeOutput()
 
         let pipeOut = Pipe()
         defer { pipeOut.fileHandleForReading.closeFile() }
@@ -54,7 +54,7 @@ extension Environment {
                     // TODO: handle dedup
                     print(line, terminator: "")
                 }
-                dataOut += line
+                dataOut.append(line)
             }
         }
         pipeErr.fileHandleForReading.readabilityHandler = { handle in
@@ -63,7 +63,7 @@ extension Environment {
                     // TODO: handle dedup
                     print(line, terminator: "")
                 }
-                dataErr += line
+                dataErr.append(line)
             }
         }
 
@@ -81,7 +81,7 @@ extension Environment {
             exit(task.terminationStatus)
         }
 
-        return dataOut.split(separator: "\n").map { String($0) }
+        return dataOut.string.split(separator: "\n").map { String($0) }
     }
     
     func sshInteractive(_ command: String) {

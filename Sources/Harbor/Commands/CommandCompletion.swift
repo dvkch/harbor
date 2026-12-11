@@ -8,7 +8,7 @@
 import Foundation
 import ArgumentParser
 
-struct CommandCompletion: ParsableCommand {
+struct CommandCompletion: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "completion",
         abstract: "Update harbor completion scripts"
@@ -49,7 +49,7 @@ struct CommandCompletion: ParsableCommand {
         return dataOut.string
     }
 
-    mutating func run() throws {
+    mutating func run() async throws {
         // TODO: better content
         let content = completionContent()
         

@@ -36,7 +36,7 @@ func exceptionHandler(_ error: Crash) {
 }
 
 @main
-struct Harbor: ParsableCommand {
+struct Harbor: AsyncParsableCommand {
     static let configuration: CommandConfiguration = {
         let commands: [ParsableCommand.Type] = [
             CommandStats.self,
@@ -55,17 +55,8 @@ struct Harbor: ParsableCommand {
             defaultSubcommand: nil
         )
     }()
-    
-    public static func main(_ arguments: [String]?) {
-        do {
-            var command = try parseAsRoot(arguments)
-            try command.run()
-        } catch {
-            exit(withError: error)
-        }
-    }
 
-    public static func main() {
+    public static func main() async {
         launchTerminalMode = Terminal().obtainMode(fd: FileHandle.standardInput.fileDescriptor)
 
         #if os(macOS)
@@ -78,6 +69,6 @@ struct Harbor: ParsableCommand {
         signal(SIGBUS,  { e in exceptionHandler(.signal(e)) })
         signal(SIGPIPE, { e in exceptionHandler(.signal(e)) })
 
-        main(nil)
+        await main(nil)
     }
 }

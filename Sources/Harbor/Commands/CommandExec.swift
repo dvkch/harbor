@@ -8,7 +8,7 @@
 import Foundation
 import ArgumentParser
 
-struct CommandExec: ParsableCommand {
+struct CommandExec: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "exec",
         abstract: "Run a command on a given docker service"
@@ -21,7 +21,7 @@ struct CommandExec: ParsableCommand {
     var env: String?
     
     @Argument(help: "Service", completion: .custom({ words, index, prefix in
-        Environment.generateServiceCompletion(prefix, env: words[index - 1], filters: [.is(.exec)])
+        await Environment.generateServiceCompletion(prefix, env: words[index - 1], filters: [.is(.exec)])
     }))
     var service: String!
     
@@ -38,15 +38,15 @@ struct CommandExec: ParsableCommand {
         }
     }
 
-    mutating func run() throws {
+    mutating func run() async throws {
         let environment: Environment
         let service: any Serviceable
-        (environment, service) = Environment.selectService(
+        (environment, service) = await Environment.selectService(
             env: env, service: self.service,
             filters: allowSensitive ? [.is(.exec)] : [.is(.exec), .ìsNot(.sensitive)]
         )
         
         let command = commandLine ?? Prompt.input("Command:", default: "/bin/sh")
-        _ = environment.exec(service: service, command: command)
+        _ = await environment.exec(service: service, command: command)
     }
 }

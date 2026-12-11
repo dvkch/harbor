@@ -8,7 +8,7 @@
 import Foundation
 import ArgumentParser
 
-struct CommandStats: ParsableCommand {
+struct CommandStats: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "stats",
         abstract: "Obtain container stats for an environment",
@@ -21,7 +21,7 @@ struct CommandStats: ParsableCommand {
     @Flag(help: "Print only first output instead of streaming")
     var noStream: Bool = false
     
-    mutating func run() throws {
+    mutating func run() async throws {
         var environment = Environment.selectEnvironment(env: env)
         
         let dockerStreamFlag = noStream ? "--no-stream" : ""
@@ -44,7 +44,7 @@ struct CommandStats: ParsableCommand {
             CommandStats.exit(withError: HarborError.unsupported(.heroku))
         }
         
-        environment.sshInteractive(command)
+        await environment.sshInteractive(command)
     }
 }
 

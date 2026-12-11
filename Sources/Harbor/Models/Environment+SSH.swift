@@ -22,7 +22,7 @@ extension Environment {
     }
     
     @discardableResult
-    func sshRun(_ command: SSHCommand, output: Bool = true, cleanupDuplicateOutput: Bool = false, redirectOutputPath: String? = nil) -> [String] {
+    func sshRun(_ command: SSHCommand, output: Bool = true, cleanupDuplicateOutput: Bool = false, redirectOutputPath: String? = nil) async -> [String] {
         var commandString: String
         let tempFileURL = FileManager.default.temporaryDirectory.appendingPathComponent("harbor-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: tempFileURL) }
@@ -84,7 +84,7 @@ extension Environment {
         return dataOut.string.split(separator: "\n").map { String($0) }
     }
     
-    func sshInteractive(_ command: String) {
+    func sshInteractive(_ command: String) async {
         let task = Subprocess(
             path: "/usr/bin/env",
             args: ["ssh", "-tt", "-x", "-p\(port)", "\(user)@\(host)", command],
@@ -94,13 +94,13 @@ extension Environment {
         task.waitUntilExit()
     }
     
-    func sshList(_ command: SSHCommand, redirectOutputPath: String? = nil) -> [String] {
-        return sshRun(command, output: false, redirectOutputPath: redirectOutputPath)
+    func sshList(_ command: SSHCommand, redirectOutputPath: String? = nil) async -> [String] {
+        return await sshRun(command, output: false, redirectOutputPath: redirectOutputPath)
             .map { $0.trimmingCharacters(in: .whitespaces) }
     }
     
-    func sshCodable<T: Decodable>(_ command: SSHCommand, type: T.Type) -> T {
-        let data = sshList(command).joined().data(using: .utf8)!
+    func sshCodable<T: Decodable>(_ command: SSHCommand, type: T.Type) async -> T {
+        let data = await sshList(command).joined().data(using: .utf8)!
         do {
             return try JSONDecoder().decode(T.self, from: data)
         }
@@ -109,7 +109,7 @@ extension Environment {
         }
     }
     
-    func sshValue(_ command: SSHCommand, redirectOutputPath: String? = nil) -> String? {
-        return sshList(command, redirectOutputPath: redirectOutputPath).first
+    func sshValue(_ command: SSHCommand, redirectOutputPath: String? = nil) async -> String? {
+        return await sshList(command, redirectOutputPath: redirectOutputPath).first
     }
 }

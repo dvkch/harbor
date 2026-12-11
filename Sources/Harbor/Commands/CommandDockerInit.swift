@@ -8,7 +8,7 @@
 import Foundation
 import ArgumentParser
 
-struct CommandDockerInit: ParsableCommand, RuntimeAvailability {
+struct CommandDockerInit: AsyncParsableCommand, RuntimeAvailability {
     static let configuration = CommandConfiguration(
         commandName: "docker-init",
         abstract: "Create default files for Docker deployment"
@@ -21,7 +21,7 @@ struct CommandDockerInit: ParsableCommand, RuntimeAvailability {
     @Argument(help: "Service name")
     var slug: String
     
-    mutating func run() throws {
+    mutating func run() async throws {
         self.slug = slug.slugified
         print("Preparing Docker config for \(slug)")
 

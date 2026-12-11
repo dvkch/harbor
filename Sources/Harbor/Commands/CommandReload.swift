@@ -8,7 +8,7 @@
 import Foundation
 import ArgumentParser
 
-struct CommandReload: ParsableCommand {
+struct CommandReload: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "reload",
         abstract: "Restart a service"
@@ -19,18 +19,18 @@ struct CommandReload: ParsableCommand {
     var environment: Environment!
     
     @Argument(help: "Service", completion: .custom({ words, index, prefix in
-        Environment.generateServiceCompletion(prefix, env: words[index - 1], filters: [.is(.reloadable)])
+        await Environment.generateServiceCompletion(prefix, env: words[index - 1], filters: [.is(.reloadable)])
     }))
     var service: String!
     
-    mutating func run() throws {
+    mutating func run() async throws {
         let environment: Environment
         let service: any Serviceable
-        (environment, service) = Environment.selectService(env: env, service: self.service, filters: [.is(.reloadable)])
+        (environment, service) = await Environment.selectService(env: env, service: self.service, filters: [.is(.reloadable)])
         
         print("")
         print("Will now restart \(environment.name)/\(service.serviceDisplayName)...")
-        environment.reload(service: service)
+        await environment.reload(service: service)
     }
 }
 

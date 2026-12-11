@@ -12,8 +12,8 @@ extension Environment {
         return Config.shared.environments.map(\.alias).filter { $0.starts(with: input ?? "") }
     }
     
-    static func generateServiceCompletion(_ input: String?, env: String?, filters: [Filter]) -> [String] {
+    static func generateServiceCompletion(_ input: String?, env: String?, filters: [Filter]) async -> [String] {
         let environment = Config.shared.environments.first(where: { $0.alias == env })
-        return environment?.services(filters: filters).map(\.serviceDisplayName).filter { $0.starts(with: input ?? "") } ?? []
+        return await environment?.services(filters: filters).map(\.serviceDisplayName).filter { $0.starts(with: input ?? "") } ?? []
     }
 }

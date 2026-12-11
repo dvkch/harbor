@@ -8,7 +8,7 @@
 import Foundation
 import ArgumentParser
 
-struct CommandDbBackup: ParsableCommand {
+struct CommandDbBackup: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "db-backup",
         abstract: "Download a backup of the DB"
@@ -18,7 +18,7 @@ struct CommandDbBackup: ParsableCommand {
     var env: String?
     
     @Argument(help: "Service", completion: .custom({ words, index, prefix in
-        Environment.generateServiceCompletion(prefix, env: words[index - 1], filters: [.is(.db)])
+        await Environment.generateServiceCompletion(prefix, env: words[index - 1], filters: [.is(.db)])
     }))
     var service: String!
 
@@ -31,12 +31,12 @@ struct CommandDbBackup: ParsableCommand {
     @Argument(help: "Backup options")
     var options: String?
 
-    mutating func run() throws {
+    mutating func run() async throws {
         let environment: Environment
         let service: any Serviceable
-        (environment, service) = Environment.selectService(env: env, service: self.service, filters: [.is(.db)])
+        (environment, service) = await Environment.selectService(env: env, service: self.service, filters: [.is(.db)])
 
-        let config = environment.inspect(service: service)
+        let config = await environment.inspect(service: service)
         let imageParts = config.inspectableImage.split(separator: ":")
         var image = String(imageParts.first ?? "")
         var tag = String(imageParts.last ?? "")
@@ -72,7 +72,7 @@ struct CommandDbBackup: ParsableCommand {
             }
             
             let command = "pg_dump -Fc --no-acl --no-owner -h localhost -U \(user) \(options ?? "") \(dbName)"
-            environment.exec(service: service, command: command, interactive: false, redirectOutputPath: outputURL.path)
+            await environment.exec(service: service, command: command, interactive: false, redirectOutputPath: outputURL.path)
             
         case "myssql":
             guard let user = config.inspectableEnv(for: "MYSQL_USER") else {
@@ -90,13 +90,13 @@ struct CommandDbBackup: ParsableCommand {
 
             var command = "MYSQL_PWD=\(pass) /usr/bin/mysqldump --default-character-set=utf8mb4 --no-tablespaces -u \(user) \(options ?? "") \(db)"
             command = "/bin/bash -c '\(command)'"
-            environment.exec(service: service, command: command, interactive: false, redirectOutputPath: outputURL.path)
+            await environment.exec(service: service, command: command, interactive: false, redirectOutputPath: outputURL.path)
 
         case "heroku-postgresql":
             if !latest {
-                environment.sshInteractive("heroku pg:backups:capture --app \(service.serviceNamespace)")
+                await environment.sshInteractive("heroku pg:backups:capture --app \(service.serviceNamespace)")
             }
-            environment.sshInteractive("heroku pg:backups:download --app \(service.serviceNamespace) -o \"\(outputURL.path)\"")
+            await environment.sshInteractive("heroku pg:backups:download --app \(service.serviceNamespace) -o \"\(outputURL.path)\"")
 
         default:
             print("Unrecognized DB image \(image), cannot perform DB backup")
